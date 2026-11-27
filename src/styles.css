@@ -467,7 +467,6 @@ h4 {
   align-items: flex-end;
   gap: 16px;
   padding: 18px 20px;
-  border-left: 4px solid var(--tc-saffron);
 }
 
 label {
@@ -602,19 +601,20 @@ select:focus {
   align-items: center;
   gap: 7px;
   padding: 0 16px;
-  border: 0;
+  border: 1px solid var(--tc-blue-border);
   border-radius: 999px;
-  background: var(--tc-blue);
-  color: #ffffff;
+  background: var(--tc-blue-soft);
+  color: var(--tc-blue);
   font-family: var(--font-ui);
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
-  transition: transform var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out);
+  transition: transform var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
 }
 
 .export-button:hover:not(:disabled) {
-  background: var(--tc-blue-hover);
+  background: #e1e3f5;
+  border-color: var(--tc-blue);
   transform: translateY(-1px);
 }
 
@@ -1181,19 +1181,24 @@ tbody tr:hover .employee-cell b {
 }
 
 .pagination-controls button {
-  border: 1px solid var(--tc-blue);
+  width: 32px;
+  height: 32px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--tc-blue-border);
   border-radius: 8px;
-  padding: 6px 12px;
+  padding: 0;
   background: var(--tc-surface);
   color: var(--tc-blue);
   font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 500;
-  transition: transform var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+  transition: transform var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
 }
 
 .pagination-controls button:hover:not(:disabled) {
   background: var(--tc-blue-soft);
+  border-color: var(--tc-blue);
   color: var(--tc-blue-hover);
 }
 

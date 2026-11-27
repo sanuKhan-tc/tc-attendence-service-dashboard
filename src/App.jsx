@@ -220,6 +220,18 @@ function ExportIcon() {
   );
 }
 
+function ArrowIcon({ direction = 'right' }) {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {direction === 'left' ? (
+        <polyline points="15 18 9 12 15 6" />
+      ) : (
+        <polyline points="9 18 15 12 9 6" />
+      )}
+    </svg>
+  );
+}
+
 const Navigation = memo(function Navigation({ page, dataSource }) {
   return (
     <header className="top-header">
@@ -679,7 +691,7 @@ function DashboardPage({ datePreset, setDatePreset, startDate, setStartDate, end
           </tr>)}
           {state === 'ready' && visibleRows.length === 0 && <tr><td colSpan={columnCount} className="table-message"><div className="table-empty"><span className="table-empty-icon" aria-hidden="true">✓</span><strong>No flagged staff found</strong><span>{hasTableFilters ? 'Try clearing a filter or choosing another date.' : 'No attendance exceptions were found for this selection.'}</span>{hasTableFilters && <button type="button" className="table-empty-action" onClick={resetFilters}>Clear table filters</button>}</div></td></tr>}
         </tbody></table></div>
-        <footer className="table-footer">{isLoading ? <span>Loading attendance records…</span> : <><span>Showing {visibleRows.length} flagged employees · {pagination.total} records · Page {pagination.page} of {pagination.totalPages}</span><span className="pagination-controls"><button type="button" onClick={() => setPage(pagination.page - 1)} disabled={pagination.page <= 1}>Previous</button><button type="button" onClick={() => setPage(pagination.page + 1)} disabled={pagination.page >= pagination.totalPages}>Next</button></span></>}</footer>
+        <footer className="table-footer">{isLoading ? <span>Loading attendance records…</span> : <><span>Showing {visibleRows.length} flagged employees · {pagination.total} records · Page {pagination.page} of {pagination.totalPages}</span><span className="pagination-controls"><button type="button" onClick={() => setPage(pagination.page - 1)} disabled={pagination.page <= 1} aria-label="Previous page" title="Previous"><ArrowIcon direction="left" /></button><button type="button" onClick={() => setPage(pagination.page + 1)} disabled={pagination.page >= pagination.totalPages} aria-label="Next page" title="Next"><ArrowIcon direction="right" /></button></span></>}</footer>
       </section>
     </>
   );
@@ -883,8 +895,8 @@ function UserReportPage({ userOptions, usersLoading, selectedUserId, setSelected
               </span>
               {pagedHistory.total > 0 && (
                 <span className="pagination-controls">
-                  <button type="button" onClick={() => setHistoryPage((current) => Math.max(1, current - 1))} disabled={pagedHistory.page <= 1}>Previous</button>
-                  <button type="button" onClick={() => setHistoryPage((current) => Math.min(pagedHistory.totalPages, current + 1))} disabled={pagedHistory.page >= pagedHistory.totalPages}>Next</button>
+                  <button type="button" onClick={() => setHistoryPage((current) => Math.max(1, current - 1))} disabled={pagedHistory.page <= 1} aria-label="Previous page" title="Previous"><ArrowIcon direction="left" /></button>
+                  <button type="button" onClick={() => setHistoryPage((current) => Math.min(pagedHistory.totalPages, current + 1))} disabled={pagedHistory.page >= pagedHistory.totalPages} aria-label="Next page" title="Next"><ArrowIcon direction="right" /></button>
                 </span>
               )}
             </footer>
