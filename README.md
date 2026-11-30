@@ -253,4 +253,4 @@ docker compose run --build --rm --entrypoint node attendance-dashboard scripts/g
 docker compose up --build -d
 ```
 
-The service listens on `127.0.0.1:9200`; terminate HTTPS with a reverse proxy and forward requests to that address. Set `COOKIE_SECURE=true` in `.env` behind TLS, and `shared/login.json` persists across container rebuilds.
+The service is available on port `9200` on the deployment host's network interfaces. Users on other office subnets can connect at `http://<server-LAN-IP>:9200` if the network routes traffic to the host and its firewall allows TCP port 9200. For HTTPS, terminate TLS with a reverse proxy and set `COOKIE_SECURE=true` in `.env`; `shared/login.json` persists across container rebuilds.
