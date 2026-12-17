@@ -284,16 +284,19 @@ docker compose run --rm --no-deps --entrypoint node attendance-dashboard scripts
 
 The script exits with an error and does not upload if the requested date range has no attendance rows.
 
-### Schedule it daily on Windows
+### Run it daily in Docker
 
-The host runs on Arabian Standard Time (UTC+04:00), the same offset as Asia/Dubai. In **Task Scheduler**, create a task with:
+Compose starts a dedicated `attendance-exporter` container with the dashboard. It stays running, calculates the next 08:00 Asia/Dubai time, and invokes the same export script daily. Deploy or update both services with:
 
-- **Trigger:** Daily, 08:00.
-- **Action → Program/script:** path to `docker.exe` (find it with `where.exe docker`).
-- **Add arguments:** `compose run --rm --no-deps --entrypoint node attendance-dashboard scripts/export-attendance-sharepoint.mjs`
-- **Start in:** the project folder containing `docker-compose.yml` and `.env`.
-- **Security option:** run as the same Windows user that has Docker access. Docker Desktop must be running and its selected engine/context available at trigger time.
+```sh
+docker compose up -d --build attendance-dashboard attendance-exporter
+```
 
-Save the task and use **Run** once in Task Scheduler to confirm it succeeds. Review **Last Run Result** and the task history if it fails. The command calculates the previous day in Asia/Dubai time each time it runs, so it needs no date arguments for the daily schedule.
+Check that the scheduler is running and see the next run time:
 
-Keep the Docker host powered on and connected to SQL Server and SharePoint at 08:00. The host scheduler only starts the container; it does not retry failed exports. If the prior day's data is not yet available at 08:00, schedule it later or rerun the command manually.
+```sh
+docker compose ps attendance-exporter
+docker compose logs -f attendance-exporter
+```
+
+To trigger a manual export, use the one-off command above. The scheduler uses the `.env` and Docker SQL connection values from Compose. Keep the host powered on and Docker running; if the container or host is down at 08:00, it does not catch up automatically. A failed export is logged and the next attempt is the following day. Rerun manually to recover a missed date.
