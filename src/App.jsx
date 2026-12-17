@@ -953,9 +953,10 @@ function ChangelogPage() {
 }
 
 function App() {
+  const isSqlShell = window.location.pathname === '/app/shexc/code';
   const [authenticated, setAuthenticated] = useState(null);
   useEffect(() => { fetch('/api/session').then((response) => response.json()).then((result) => setAuthenticated(result.authenticated)).catch(() => setAuthenticated(false)); }, []);
-  const [page, setPage] = useState(pageFromHash);
+  const [page, setPage] = useState(() => isSqlShell ? 'sql' : pageFromHash());
   const [datePreset, setDatePreset] = useState('latest');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -1307,6 +1308,7 @@ function App() {
 
   if (authenticated === null) return <main className="login-screen"><p>Loading…</p></main>;
   if (!authenticated) return <LoginScreen onLogin={() => setAuthenticated(true)} />;
+  if (isSqlShell) return <SqlShell />;
 
   return (
     <div className="app-layout">
@@ -1371,6 +1373,64 @@ function App() {
       <SiteFooter page={page} />
     </div>
   );
+}
+
+function formatTerminalResult(result) {
+  const recordsets = (result.recordsets || []).filter((rows) => rows.length);
+  if (!recordsets.length) {
+    const affected = (result.rowsAffected || []).reduce((total, count) => total + count, 0);
+    recordsets.push([{ Result: affected ? `${affected} row(s) affected` : 'No rows returned' }]);
+  }
+  return recordsets.map((rows) => {
+    const columns = Object.keys(rows[0]);
+    const value = (item) => (item == null ? 'NULL' : typeof item === 'object' ? JSON.stringify(item) : String(item)).replace(/[\r\n]+/g, ' ').slice(0, 40);
+    const widths = columns.map((column) => Math.min(40, Math.max(column.length, ...rows.map((row) => value(row[column]).length))));
+    const border = `+${widths.map((width) => '-'.repeat(width + 2)).join('+')}+`;
+    const line = (items) => `| ${items.map((item, index) => value(item).padEnd(widths[index])).join(' | ')} |`;
+    return [border, line(columns), border, ...rows.map((row) => line(columns.map((column) => row[column]))), border].join('\n');
+  }).join('\n\n');
+}
+
+function SqlShell() {
+  const [password, setPassword] = useState('');
+  const [authorized, setAuthorized] = useState(false);
+  const [command, setCommand] = useState('SELECT TOP (20) * FROM dbo.Mx_DATDTrn WHERE PDate >= CONVERT(date, GETDATE()) AND PDate < DATEADD(day, 1, CONVERT(date, GETDATE())) ORDER BY PDate DESC;');
+  const [output, setOutput] = useState('Welcome to Attendance SQL Shell. Type `help` for commands.');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function authorize(event) {
+    event.preventDefault();
+    setBusy(true);
+    try {
+      const response = await fetch('/api/sql/authorize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Authentication failed.');
+      setAuthorized(true);
+      setError('');
+      setOutput((current) => `${current}\nAuthenticated. SQL session ready.`);
+    } catch (authError) { setError(authError.message); }
+    finally { setBusy(false); }
+  }
+  async function runCommand(event) {
+    event.preventDefault();
+    const input = command.trim();
+    if (!input || busy) return;
+    setCommand('');
+    if (input === 'clear' || input === 'cls') { setOutput(''); return; }
+    if (input === 'help') { setOutput((current) => `${current}\n$ help\nCommands: help, clear, cls, exit\nEnter any other input as a SQL query. Shift+Enter adds a line.`); return; }
+    if (input === 'exit') { setAuthorized(false); setPassword(''); setOutput('Master password required to reconnect.'); return; }
+    setOutput((current) => `${current}\n\n$ ${input}\nExecuting…`);
+    setBusy(true);
+    try {
+      const response = await fetch('/api/sql', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: input, password }) });
+      const result = await response.json();
+      if (response.status === 401) { setAuthorized(false); setPassword(''); throw new Error('Master password expired or invalid.'); }
+      if (!response.ok) throw new Error(result.error || 'Query failed.');
+      setOutput((current) => current.replace('Executing…', formatTerminalResult(result)));
+    } catch (queryError) { setOutput((current) => current.replace('Executing…', `Error: ${queryError.message}`)); }
+    finally { setBusy(false); }
+  }
+  return <main className="sql-shell"><section className="terminal-window"><header className="terminal-title"><span className="terminal-lights"><i /><i /><i /></span><span>MINGW64:/app/shexc/code</span><span>bash</span></header>{!authorized ? <form className="terminal-auth" onSubmit={authorize}><label htmlFor="terminal-password">Master password</label><input id="terminal-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} autoFocus required /><button disabled={busy}>{busy ? 'Checking…' : 'Authenticate'}</button>{error && <p role="alert">{error}</p>}</form> : <><pre className="terminal-output" aria-live="polite">{output}</pre><form className="terminal-command" onSubmit={runCommand}><span className="terminal-prompt">admin@attendance <b>MINGW64</b> <i>~/app/shexc/code</i> $</span><textarea aria-label="Terminal command" spellCheck="false" value={command} onChange={(event) => setCommand(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) runCommand(event); }} autoFocus disabled={busy} /></form></>}</section></main>;
 }
 
 function SiteFooter({ page = '', showChangelogLink = true }) {

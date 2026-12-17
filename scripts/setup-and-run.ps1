@@ -160,6 +160,9 @@ else {
 }
 
 Require-Command 'docker'
+if (-not (Get-NetFirewallRule -DisplayName 'Attendance Dashboard (TCP 9200)' -ErrorAction SilentlyContinue)) {
+  New-NetFirewallRule -DisplayName 'Attendance Dashboard (TCP 9200)' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 9200 -RemoteAddress LocalSubnet -Profile Private | Out-Null
+}
 Write-Host 'Building and starting the attendance dashboard on port 9200...' -ForegroundColor Cyan
 & docker compose up --build -d
 if ($LASTEXITCODE -ne 0) {

@@ -253,4 +253,4 @@ docker compose run --build --rm --entrypoint node attendance-dashboard scripts/g
 docker compose up --build -d
 ```
 
-The service is available on port `9200` on the deployment host's network interfaces. Users on other office subnets can connect at `http://<server-LAN-IP>:9200` if the network routes traffic to the host and its firewall allows TCP port 9200. For HTTPS, terminate TLS with a reverse proxy and set `COOKIE_SECURE=true` in `.env`; `shared/login.json` persists across container rebuilds.
+The service is available on port `9200` on the deployment host's network interfaces. The setup script adds a Windows Firewall rule for TCP port `9200` from the local subnet on Private networks. Set the host network profile to Private, then users can connect at `http://<server-LAN-IP>:9200` if the network routes traffic to the host. For HTTPS, terminate TLS with a reverse proxy and set `COOKIE_SECURE=true` in `.env`; `shared/login.json` persists across container rebuilds.

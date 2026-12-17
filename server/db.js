@@ -161,3 +161,9 @@ export async function fetchAttendanceHistoryRows(userId, fromDate, toDate, signa
 export async function fetchAttendanceUsers(signal) {
   return executeQuery(ATTENDANCE_USERS_QUERY, null, signal);
 }
+
+export async function runSql(queryText) {
+  const pool = await getPool();
+  const result = await pool.request().query(queryText);
+  return { recordsets: result.recordsets, rowsAffected: result.rowsAffected };
+}
