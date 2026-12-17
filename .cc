@@ -1,4 +1,4 @@
-DECLARE @EmployeeId nvarchar(30) = N'P1570';
+DECLARE @EmployeeId nvarchar(30) = N'XXXX';
 DECLARE @AttendanceDate date = '20261204';
 DECLARE @FirstIn datetime = '2026-12-04T08:16:00';
 DECLARE @LastOut datetime = '2026-12-04T17:09:00';
