@@ -166,3 +166,45 @@ FROM dbo.Mx_UserMst
 WHERE UserID IS NOT NULL
 ORDER BY employee, userId;`;
 }
+
+export function buildAttendanceExportQuery(devices) {
+  const mids = devices.map(({ mid }) => mid).join(', ');
+  const punchValues = punchValuesSql();
+  const deviceFilter = devicePresenceFilterSql(mids);
+
+  return `
+SELECT
+  a.UserID AS userId,
+  COALESCE(u.Name, u.FullName, a.UserID) AS employee,
+  punches.FirstIn AS firstIn,
+  CASE WHEN punches.EventCount > 1 THEN punches.LastEvent ELSE a.OutPunch END AS lastOut,
+  a.WorkTime AS workTime,
+  punches.FirstMID AS firstMID,
+  a.P1MID, a.P2MID, a.P3MID, a.P4MID, a.P5MID, a.P6MID,
+  a.P7MID, a.P8MID, a.P9MID, a.P10MID, a.P11MID, a.P12MID
+FROM dbo.Mx_DATDTrn AS a
+LEFT JOIN dbo.Mx_UserMst AS u ON u.UserID = a.UserID
+CROSS APPLY (
+  SELECT
+    MIN(p.PunchTime) AS FirstIn,
+    MAX(p.PunchTime) AS LastEvent,
+    COUNT_BIG(*) AS EventCount,
+    MAX(CASE WHEN p.firstRn = 1 THEN p.MID END) AS FirstMID
+  FROM (
+    SELECT
+      v.MID,
+      v.PunchTime,
+      ROW_NUMBER() OVER (ORDER BY v.PunchTime, v.PunchNo) AS firstRn
+    FROM (VALUES
+${punchValues}
+    ) AS v(MID, PunchTime, PunchNo)
+    WHERE v.MID IN (${mids})
+      AND v.PunchTime IS NOT NULL
+  ) AS p
+) AS punches
+WHERE a.PDate >= CONVERT(date, @startDate)
+  AND a.PDate < DATEADD(day, 1, CONVERT(date, @endDate))
+  AND (${deviceFilter})
+  AND punches.FirstIn IS NOT NULL
+ORDER BY employee, a.UserID;`;
+}
