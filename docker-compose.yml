@@ -16,7 +16,7 @@ services:
       DB_ENCRYPT: ${DOCKER_DB_ENCRYPT:-false}
       DB_CONNECTION_STRING: ${DOCKER_DB_CONNECTION_STRING:-}
     ports:
-      - "127.0.0.1:9200:3001"
+      - "9200:3001"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
