@@ -356,7 +356,7 @@ test('styles the three overview KPI cards with the three brand colors, saffron s
 
   const filterCard = rules.get('.filter-card') ?? '';
   assert.doesNotMatch(filterCard, /border-bottom\s*:/i);
-  assert.match(filterCard, /border-left:\s*4px\s+solid\s+var\(--tc-saffron\);/i);
+  assert.doesNotMatch(filterCard, /border-left\s*:/i);
 
   const summaryCard = rules.get('.summary-card') ?? '';
   assert.doesNotMatch(summaryCard, /min-height\s*:/i, '.summary-card should not force excess vertical negative space via min-height');
@@ -445,8 +445,8 @@ test('renders flagged table toolbar without heading, saffron circular reset butt
   assert.doesNotMatch(resetIconBtn, /box-shadow\s*:/i);
 
   const exportBtn = rules.get('.export-button') ?? '';
-  assert.match(exportBtn, /background:\s*var\(--tc-blue\);/);
-  assert.match(exportBtn, /color:\s*#ffffff;/);
+  assert.match(exportBtn, /background:\s*var\(--tc-blue-soft\);/);
+  assert.match(exportBtn, /color:\s*var\(--tc-blue\);/);
   assert.doesNotMatch(exportBtn, /box-shadow\s*:/i);
 
   assert.equal(tokens.get('--tc-shadow-sm'), 'none');
@@ -502,4 +502,17 @@ test('debounces typed overview combobox text before reloading the overview table
 
   assert.match(app, /filterAttendanceRows\(flaggedRows,\s*\{\s*location,\s*search:\s*debouncedSearch,\s*tab\s*\}\)/);
   assert.match(app, /onSelect=\{onSelectEmployee\}[\s\S]*?onQueryChange=\{setSearch\}/);
+});
+
+test('renders pagination previous and next controls as arrow icon buttons', () => {
+  const app = fs.readFileSync(path.join(ROOT, 'src', 'App.jsx'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'src', 'styles.css'), 'utf8');
+  const { rules } = parseTopLevelCss(css);
+
+  assert.match(app, /function ArrowIcon\(/);
+  assert.match(app, /aria-label="Previous page"[^>]*><ArrowIcon direction="left" \/><\/button>/);
+  assert.match(app, /aria-label="Next page"[^>]*><ArrowIcon direction="right" \/><\/button>/);
+  assert.doesNotMatch(app, />Previous<\/button>/);
+  assert.doesNotMatch(app, />Next<\/button>/);
+  assert.match(rules.get('.pagination-controls button') ?? '', /display:\s*inline-grid;/);
 });

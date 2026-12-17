@@ -11,6 +11,7 @@ import {
   fetchAttendanceRows,
   fetchAttendanceUsers,
   fetchLatestAttendanceDate,
+  runSql,
 } from './db.js';
 import { ALLOWED_LOCATIONS, buildConsolidatedReport, toClientReport } from './attendance.js';
 
@@ -201,6 +202,22 @@ app.get('/api/cache/stats', (_request, response) => {
   });
 });
 
+app.post('/api/sql', async (request, response) => {
+  const query = String(request.body?.query || '').trim();
+  if (!query || query.length > 10_000) return response.status(400).json({ error: 'Enter a query up to 10,000 characters.' });
+  if (!(await auth.verifyPassword(String(request.body?.password || '')))) return response.status(401).json({ error: 'Invalid master password.' });
+  try {
+    response.json(await runSql(query));
+  } catch (error) {
+    response.status(400).json({ error: error.message });
+  }
+});
+app.post('/api/sql/authorize', async (request, response) => {
+  if (!(await auth.verifyPassword(String(request.body?.password || '')))) return response.status(401).json({ error: 'Invalid master password.' });
+  response.json({ authorized: true });
+});
+
+app.get('/app/shexc/code', (_request, response) => response.sendFile(path.resolve(currentDir, '../dist/index.html')));
 app.use(express.static(path.resolve(currentDir, '../dist')));
 
 async function warmCaches() {

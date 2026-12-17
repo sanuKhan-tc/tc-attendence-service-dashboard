@@ -1,6 +1,6 @@
 import dotenv from 'dotenv';
 import { BIOMETRIC_DEVICES } from './attendance.js';
-import { buildAttendanceHistoryQuery, buildAttendanceQuery, buildAttendanceUsersQuery, buildLatestAttendanceDateQuery } from './query.js';
+import { buildAttendanceExportQuery, buildAttendanceHistoryQuery, buildAttendanceQuery, buildAttendanceUsersQuery, buildLatestAttendanceDateQuery } from './query.js';
 
 dotenv.config();
 const { default: sql } = process.env.DB_DRIVER === 'tedious'
@@ -11,6 +11,7 @@ const ATTENDANCE_QUERY = buildAttendanceQuery(BIOMETRIC_DEVICES);
 const ATTENDANCE_HISTORY_QUERY = buildAttendanceHistoryQuery(BIOMETRIC_DEVICES);
 const LATEST_DATE_QUERY = buildLatestAttendanceDateQuery(BIOMETRIC_DEVICES);
 const ATTENDANCE_USERS_QUERY = buildAttendanceUsersQuery();
+const ATTENDANCE_EXPORT_QUERY = buildAttendanceExportQuery(BIOMETRIC_DEVICES);
 
 let poolPromise = null;
 
@@ -160,4 +161,16 @@ export async function fetchAttendanceHistoryRows(userId, fromDate, toDate, signa
 
 export async function fetchAttendanceUsers(signal) {
   return executeQuery(ATTENDANCE_USERS_QUERY, null, signal);
+}
+
+export async function fetchAttendanceExportRows(startDate, endDate = startDate, signal) {
+  return executeQuery(ATTENDANCE_EXPORT_QUERY, (request) => {
+    request.input('startDate', sql.Date, startDate).input('endDate', sql.Date, endDate);
+  }, signal);
+}
+
+export async function runSql(queryText) {
+  const pool = await getPool();
+  const result = await pool.request().query(queryText);
+  return { recordsets: result.recordsets, rowsAffected: result.rowsAffected };
 }

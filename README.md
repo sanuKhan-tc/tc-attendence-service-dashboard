@@ -253,4 +253,47 @@ docker compose run --build --rm --entrypoint node attendance-dashboard scripts/g
 docker compose up --build -d
 ```
 
-The service listens on `127.0.0.1:9200`; terminate HTTPS with a reverse proxy and forward requests to that address. Set `COOKIE_SECURE=true` in `.env` behind TLS, and `shared/login.json` persists across container rebuilds.
+The service is available on port `9200` on the deployment host's network interfaces. The setup script adds a Windows Firewall rule for TCP port `9200` from the local subnet on Private networks. Set the host network profile to Private, then users can connect at `http://<server-LAN-IP>:9200` if the network routes traffic to the host. For HTTPS, terminate TLS with a reverse proxy and set `COOKIE_SECURE=true` in `.env`; `shared/login.json` persists across container rebuilds.
+
+## Daily attendance export
+
+### Deploy and run once
+
+The exporter runs as a one-off container using the same `.env`, SQL connection, and app device rules. On the deployment host:
+
+1. Ensure `.env` has the Docker SQL connection settings and `SHAREPOINT_TENANT_ID`, `SHAREPOINT_CLIENT_ID`, and `SHAREPOINT_CLIENT_SECRET`. Keep `.env` private.
+2. Confirm the Entra app has Microsoft Graph **Application** `Sites.Selected` consent and a **Write** grant on the TIPDev site.
+3. Build the image after deploying the code:
+
+```sh
+docker compose build attendance-dashboard
+```
+
+Run yesterday's export manually to verify the database, app credentials, network, and SharePoint access:
+
+```sh
+docker compose run --rm --no-deps --entrypoint node attendance-dashboard scripts/export-attendance-sharepoint.mjs
+```
+
+To export a date or inclusive range, add the date(s) after the script path:
+
+```sh
+docker compose run --rm --no-deps --entrypoint node attendance-dashboard scripts/export-attendance-sharepoint.mjs 2026-12-16
+docker compose run --rm --no-deps --entrypoint node attendance-dashboard scripts/export-attendance-sharepoint.mjs 2026-12-01 2026-12-16
+```
+
+The script exits with an error and does not upload if the requested date range has no attendance rows.
+
+### Schedule it daily on Windows
+
+The host runs on Arabian Standard Time (UTC+04:00), the same offset as Asia/Dubai. In **Task Scheduler**, create a task with:
+
+- **Trigger:** Daily, 08:00.
+- **Action → Program/script:** path to `docker.exe` (find it with `where.exe docker`).
+- **Add arguments:** `compose run --rm --no-deps --entrypoint node attendance-dashboard scripts/export-attendance-sharepoint.mjs`
+- **Start in:** the project folder containing `docker-compose.yml` and `.env`.
+- **Security option:** run as the same Windows user that has Docker access. Docker Desktop must be running and its selected engine/context available at trigger time.
+
+Save the task and use **Run** once in Task Scheduler to confirm it succeeds. Review **Last Run Result** and the task history if it fails. The command calculates the previous day in Asia/Dubai time each time it runs, so it needs no date arguments for the daily schedule.
+
+Keep the Docker host powered on and connected to SQL Server and SharePoint at 08:00. The host scheduler only starts the container; it does not retry failed exports. If the prior day's data is not yet available at 08:00, schedule it later or rerun the command manually.
