@@ -13,8 +13,10 @@ let stopping = false;
 function nextRun(now = new Date()) {
   const parts = Object.fromEntries(formatter.formatToParts(now).map(({ type, value }) => [type, Number(value)]));
   const wallNow = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second, now.getMilliseconds());
-  let wallTarget = Date.UTC(parts.year, parts.month - 1, parts.day, 8);
-  if (wallTarget <= wallNow) wallTarget += 24 * 60 * 60 * 1000;
+  const wallTargets = [10, 20]
+    .map((hour) => Date.UTC(parts.year, parts.month - 1, parts.day, hour))
+    .filter((target) => target > wallNow);
+  const wallTarget = wallTargets[0] ?? Date.UTC(parts.year, parts.month - 1, parts.day + 1, 10);
   return wallTarget - (wallNow - now.getTime());
 }
 
