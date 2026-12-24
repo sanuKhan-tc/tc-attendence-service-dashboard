@@ -286,7 +286,7 @@ The script exits with an error and does not upload if the requested date range h
 
 ### Run it daily in Docker
 
-Compose starts a dedicated `attendance-exporter` container with the dashboard. It stays running, calculates the next 08:00 Asia/Dubai time, and invokes the same export script daily. Deploy or update both services with:
+Compose starts a dedicated `attendance-exporter` container with the dashboard. It stays running, calculates the next 10:00 or 20:00 Asia/Dubai time, and invokes the same export script twice daily. Deploy or update both services with:
 
 ```sh
 docker compose up -d --build attendance-dashboard attendance-exporter
@@ -299,4 +299,4 @@ docker compose ps attendance-exporter
 docker compose logs -f attendance-exporter
 ```
 
-To trigger a manual export, use the one-off command above. The scheduler uses the `.env` and Docker SQL connection values from Compose. Keep the host powered on and Docker running; if the container or host is down at 08:00, it does not catch up automatically. A failed export is logged and the next attempt is the following day. Rerun manually to recover a missed date.
+To trigger a manual export, use the one-off command above. The scheduler uses the `.env` and Docker SQL connection values from Compose. Keep the host powered on and Docker running; if the container or host is down at a scheduled time, it does not catch up automatically. A failed export is logged and the next attempt is the next scheduled time. Rerun manually to recover a missed date.
