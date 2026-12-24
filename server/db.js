@@ -11,7 +11,7 @@ const ATTENDANCE_QUERY = buildAttendanceQuery(BIOMETRIC_DEVICES);
 const ATTENDANCE_HISTORY_QUERY = buildAttendanceHistoryQuery(BIOMETRIC_DEVICES);
 const LATEST_DATE_QUERY = buildLatestAttendanceDateQuery(BIOMETRIC_DEVICES);
 const ATTENDANCE_USERS_QUERY = buildAttendanceUsersQuery();
-const ATTENDANCE_EXPORT_QUERY = buildAttendanceExportQuery(BIOMETRIC_DEVICES);
+const ATTENDANCE_EXPORT_QUERY = buildAttendanceExportQuery(BIOMETRIC_DEVICES.filter(({ mid }) => mid === 15));
 
 let poolPromise = null;
 
